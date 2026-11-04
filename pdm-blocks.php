@@ -5,7 +5,7 @@
  * Description:       A collection of essential PDM blocks.
  * Requires at least: 6.1
  * Requires PHP:      8.0
- * Version:           1.9.0
+ * Version:           1.9.1
  * Author: Performance Driven Marketing
  * Author URI: https://performancedrivenmarketing.com
  * License:           GPL-2.0-or-later
@@ -18,6 +18,10 @@
 if (! defined('ABSPATH')) {
     exit;
 }
+
+define('PDM_BLOCKS_VERSION', '1.9.1');
+define('PDM_BLOCKS_PATH', plugin_dir_path(__FILE__));
+define('PDM_BLOCKS_URL', plugin_dir_url(__FILE__));
 
 /**
  * Whether the current request needs admin/editor code.

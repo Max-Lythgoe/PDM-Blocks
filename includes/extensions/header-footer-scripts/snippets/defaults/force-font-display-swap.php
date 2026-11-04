@@ -6,20 +6,25 @@
  * Category: Performance
  */
 
-if (!defined('ABSPATH')) exit;
+add_filter('wp_theme_json_data_theme', 'force_swap_font_display_theme_json');
+add_filter('wp_theme_json_data_user', 'force_swap_font_display_theme_json');
 
-// Force font-display: swap for all fonts
-add_filter('print_inline_style', function ($html) {
-    // Specifically target the font-display property within the CSS string
-    if (strpos($html, '@font-face') !== false) {
-        $html = str_replace('font-display: fallback', 'font-display: swap', $html);
-        $html = str_replace('font-display: auto', 'font-display: swap', $html);
-        $html = str_replace('font-display: block', 'font-display: swap', $html);
+function force_swap_font_display_theme_json($theme_json)
+{
+    $data = $theme_json->get_data();
+
+    if (! empty($data['settings']['typography']['fontFamilies'])) {
+        foreach ($data['settings']['typography']['fontFamilies'] as $origin => $families) {
+            foreach ($families as $index => $family) {
+                if (! empty($family['fontFace'])) {
+                    foreach ($family['fontFace'] as $face_index => $face) {
+                        $data['settings']['typography']['fontFamilies'][$origin][$index]['fontFace'][$face_index]['fontDisplay'] = 'swap';
+                    }
+                }
+            }
+        }
+        return $theme_json->update_with($data);
     }
-    return $html;
-}, 11);
 
-// Secondary filter for global styles output
-add_filter('wp_get_font_face_styles', function ($styles) {
-    return str_replace('fallback', 'swap', $styles);
-}, 30);
+    return $theme_json;
+}
