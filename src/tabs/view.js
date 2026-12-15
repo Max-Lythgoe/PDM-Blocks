@@ -80,6 +80,49 @@ const findTabIndexFromHash = ( tabs ) => {
 	return tabs.findIndex( ( tab ) => tab.anchor && tab.anchor === hash );
 };
 
+/**
+ * Whether the user prefers reduced motion.
+ *
+ * @return {boolean} True when reduced motion is requested.
+ */
+const prefersReducedMotion = () =>
+	typeof window !== 'undefined' &&
+	typeof window.matchMedia === 'function' &&
+	window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+/**
+ * Scroll the matched tab into view after its panel is visible.
+ *
+ * The browser's native hash jump runs before the tab panel becomes visible.
+ * Because opening the tab changes the document height (and themes can use
+ * smooth scrolling), the native jump can be clamped and stop short of the
+ * block. Re-scrolling once the layout has updated fixes that.
+ *
+ * @param {Object} tab      Tab data from context.
+ * @param {string} behavior Scroll behaviour: 'auto' or 'smooth'.
+ */
+const scrollTabIntoView = ( tab, behavior = 'smooth' ) => {
+	if ( ! tab || typeof document === 'undefined' ) {
+		return;
+	}
+
+	const target = document.getElementById( tab.buttonId );
+	if ( ! target ) {
+		return;
+	}
+
+	// Double rAF waits for the panel `hidden` bindings to be applied and for
+	// the browser to lay out the new document height before scrolling.
+	requestAnimationFrame( () => {
+		requestAnimationFrame( () => {
+			target.scrollIntoView( {
+				behavior: prefersReducedMotion() ? 'auto' : behavior,
+				block: 'start',
+			} );
+		} );
+	} );
+};
+
 const { state } = store( STORE_NAME, {
 	state: {
 		/**
@@ -192,6 +235,7 @@ const { state } = store( STORE_NAME, {
 			const tabIndex = findTabIndexFromHash( context.tabs );
 			if ( tabIndex >= 0 ) {
 				context.activeTab = tabIndex;
+				scrollTabIntoView( context.tabs[ tabIndex ] );
 			}
 		},
 	},
@@ -212,6 +256,26 @@ const { state } = store( STORE_NAME, {
 					  );
 			if ( tabIndex >= 0 ) {
 				context.activeTab = tabIndex;
+			}
+
+			if ( hashTabIndex >= 0 ) {
+				scrollTabIntoView( context.tabs[ hashTabIndex ], 'auto' );
+
+				// Re-scroll after full page load in case late content shifts the layout.
+				if (
+					typeof document !== 'undefined' &&
+					document.readyState !== 'complete'
+				) {
+					window.addEventListener(
+						'load',
+						() =>
+							scrollTabIntoView(
+								context.tabs[ hashTabIndex ],
+								'auto'
+							),
+						{ once: true }
+					);
+				}
 			}
 		},
 
