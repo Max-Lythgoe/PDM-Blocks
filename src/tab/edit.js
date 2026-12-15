@@ -14,7 +14,11 @@ import {
 	getTypographyClassesAndStyles as useTypographyProps,
 	InspectorControls,
 } from '@wordpress/block-editor';
-import { ToggleControl, PanelBody } from '@wordpress/components';
+import {
+	ToggleControl,
+	PanelBody,
+	TextControl,
+} from '@wordpress/components';
 
 /**
  * Internal dependencies
@@ -23,6 +27,19 @@ import { TabFill, TabsListSlot } from '../utils/slotFill';
 import Placeholder from './placeholder';
 import IconPicker from '../components/icon-picker';
 import { getTabButtonStyles } from '../utils/style';
+
+/**
+ * Sanitise a tab anchor so it is a valid, lowercase HTML id fragment.
+ *
+ * @param {string} value Raw input value.
+ * @return {string} Sanitised anchor.
+ */
+const sanitizeAnchor = ( value ) =>
+	String( value )
+		.replace( /^#/, '' )
+		.toLowerCase()
+		.replace( /\s+/g, '-' )
+		.replace( /[^a-z0-9_-]/g, '' );
 
 /**
  * The Edit component for the Tab block.
@@ -148,6 +165,10 @@ export default function Edit( {
 
 	const typographyProps = useTypographyProps( parentAttrs );
 
+	const anchorId = sanitizeAnchor( attributes.tabAnchor || '' );
+	const buttonId = anchorId || `tab-${ attributes.tabId }-tab`;
+	const panelId = `tab-${ attributes.tabId }-panel`;
+
 	/**
 	 * Props for the block container.
 	 * @type {Object}
@@ -168,8 +189,8 @@ export default function Edit( {
 	 */
 	const innerBlocksProps = useInnerBlocksProps( {
 		className: 'pdm-tab-content',
-		'aria-labelledby': `tab-${ attributes.tabId }-tab`,
-		id: `tab-${ attributes.tabId }-panel`,
+		'aria-labelledby': buttonId,
+		id: panelId,
 		role: 'tabpanel',
 		tabIndex: isTabSelected ? 0 : -1,
 	} );
@@ -203,14 +224,14 @@ export default function Edit( {
 			<div { ...blockProps }>
 				<TabFill tabsClientId={ tabsClientId }>
 					<div
-						id={ `tab-${ attributes.tabId }-tab` }
+						id={ buttonId }
 						className={ clsx( 'pdm-tab-btn', {
 							'is-bbb-active-tab': isTabSelected,
 						} ) }
 						role="tab"
 						tabIndex={ 0 }
 						aria-selected={ isTabSelected }
-						aria-controls={ `tab-${ attributes.tabId }-panel` }
+						aria-controls={ panelId }
 						onClick={ () => selectBlock( clientId ) }
 						onKeyDown={ ( e ) => {
 							if ( e.key === 'Enter' || e.key === ' ' ) {
@@ -285,6 +306,21 @@ export default function Edit( {
 						) }
 						checked={ isDefaultTab }
 						onChange={ ( value ) => handleSetDefault( value ) }
+					/>
+					<TextControl
+						label={ __( 'Anchor ID', 'pdm-blocks' ) }
+						help={ __(
+							'Link to #your-id to open this tab.',
+							'pdm-blocks'
+						) }
+						value={ attributes.tabAnchor || '' }
+						onChange={ ( value ) =>
+							setAttributes( {
+								tabAnchor: sanitizeAnchor( value ),
+							} )
+						}
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
 					/>
 				</PanelBody>
 			</InspectorControls>

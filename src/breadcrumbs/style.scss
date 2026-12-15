@@ -3,4 +3,28 @@
 		color: var(--wp--style--color--link, inherit);
 	}
 
+	.pdm-breadcrumbs__list {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.pdm-breadcrumbs__item {
+		display: inline-flex;
+		align-items: center;
+		min-width: 0;
+	}
+
+	.pdm-breadcrumbs__separator {
+		opacity: 0.55;
+	}
+
+	.pdm-breadcrumbs__current {
+		color: inherit;
+	}
+
 }

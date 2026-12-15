@@ -15,6 +15,10 @@
         "tabId": {
             "type": "string"
         },
+        "tabAnchor": {
+            "type": "string",
+            "default": ""
+        },
         "tabIcon": {
             "type": "string"
         }

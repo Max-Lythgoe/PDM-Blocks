@@ -45,15 +45,108 @@ document.addEventListener('DOMContentLoaded', function() {
 	let currentGallery = null;
 	let currentIndex = 0;
 	
+	// View Transitions: the thumbnail morphs into the fullscreen image. Purely
+	// decorative, so it degrades to a hard cut when unsupported or reduced motion.
+	const supportsViewTransitions =
+		typeof document.startViewTransition === 'function' &&
+		! window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	
+	/**
+	 * Run a DOM update inside a view transition when possible. The update may be
+	 * async: the browser waits for it before capturing the "new" snapshot.
+	 *
+	 * @param {Function} update  DOM update for the new state.
+	 * @param {Function} cleanup Optional, runs once the transition has finished.
+	 */
+	function withViewTransition(update, cleanup) {
+		if (!supportsViewTransitions) {
+			update();
+			if (cleanup) cleanup();
+			return;
+		}
+		
+		try {
+			const transition = document.startViewTransition(update);
+			// `finished` rejects when a transition is skipped or interrupted.
+			const done = transition.finished.catch(() => {});
+			if (cleanup) done.then(cleanup);
+		} catch (e) {
+			update();
+			if (cleanup) cleanup();
+		}
+	}
+	
+	/**
+	 * Only one element may own a view-transition-name at a time, so drop any
+	 * leftover name before starting a new transition.
+	 */
+	function clearSourceName() {
+		document.querySelectorAll('.is-lightbox-source').forEach(el => {
+			el.classList.remove('is-lightbox-source');
+		});
+	}
+	
+	/**
+	 * Resolve once the lightbox image can be painted, capped so navigation never
+	 * hangs on a slow download.
+	 *
+	 * @param {number} timeout Maximum wait in milliseconds.
+	 * @return {Promise} Resolves when the image is decodable or the wait expires.
+	 */
+	function waitForImage(timeout = 500) {
+		if (!lightboxImage.decode) return Promise.resolve();
+		
+		return Promise.race([
+			lightboxImage.decode().catch(() => {}),
+			new Promise(resolve => setTimeout(resolve, timeout)),
+		]);
+	}
+	
+	// Keep the page from shifting when the scrollbar disappears.
+	function lockScroll() {
+		const gap = window.innerWidth - document.documentElement.clientWidth;
+		document.body.style.overflow = 'hidden';
+		if (gap > 0) {
+			document.body.style.paddingRight = gap + 'px';
+		}
+	}
+	
+	function unlockScroll() {
+		document.body.style.overflow = '';
+		document.body.style.paddingRight = '';
+	}
+	
 	// Open lightbox
 	function openLightbox(gallery, index, trigger) {
 		currentGallery = gallery;
 		currentIndex = index;
-		showImage();
-		lightbox.classList.add('active');
-		document.body.style.overflow = 'hidden';
-		updateArrowsVisibility();
-		a11y.onOpen(trigger);
+		
+		const thumbnail = trigger ? trigger.querySelector('img') : null;
+		
+		const update = async () => {
+			if (thumbnail) {
+				thumbnail.classList.remove('is-lightbox-source');
+			}
+			showImage();
+			// The lightbox image takes over the transition name the thumbnail had.
+			lightboxImage.classList.add('is-lightbox-target');
+			lightbox.classList.add('active');
+			lockScroll();
+			updateArrowsVisibility();
+			// Force a style flush: focus() is ignored while the dialog is still
+			// computed as visibility:hidden.
+			lightbox.getBoundingClientRect();
+			a11y.onOpen(trigger);
+			await waitForImage();
+		};
+		
+		if (supportsViewTransitions && thumbnail) {
+			clearSourceName();
+			thumbnail.classList.add('is-lightbox-source');
+			withViewTransition(update);
+		} else {
+			update();
+		}
 	}
 	
 	// Show current image
@@ -87,8 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	function prevImage() {
 		if (currentIndex > 0) {
 			currentIndex--;
-			showImage();
-			updateArrowsVisibility();
+			renderImage();
 		}
 	}
 	
@@ -99,22 +191,69 @@ document.addEventListener('DOMContentLoaded', function() {
 		const images = galleries.get(currentGallery);
 		if (images && currentIndex < images.length - 1) {
 			currentIndex++;
-			showImage();
-			updateArrowsVisibility();
+			renderImage();
 		}
+	}
+	
+	/**
+	 * Swap the displayed image. While the lightbox image owns a transition name
+	 * the browser morphs the old picture into the new one.
+	 */
+	function renderImage() {
+		const update = async () => {
+			showImage();
+			await waitForImage();
+		};
+		
+		if (supportsViewTransitions && lightboxImage.classList.contains('is-lightbox-target')) {
+			withViewTransition(update);
+		} else {
+			update();
+		}
+		
+		updateArrowsVisibility();
 	}
 	
 	// Close lightbox
 	function closeLightbox() {
-		lightbox.classList.remove('active');
-		document.body.style.overflow = '';
+		const images = currentGallery ? galleries.get(currentGallery) : null;
+		const trigger = images ? images[currentIndex] : null;
+		const thumbnail = trigger ? trigger.querySelector('img') : null;
+		
+		const update = () => {
+			lightbox.classList.remove('active');
+			lightboxImage.classList.remove('is-lightbox-target');
+			
+			// Hand the name back so the image morphs into its thumbnail again.
+			if (thumbnail) {
+				thumbnail.classList.add('is-lightbox-source');
+			}
+			
+			unlockScroll();
+		};
+		
+		const cleanup = () => {
+			if (thumbnail) {
+				thumbnail.classList.remove('is-lightbox-source');
+			}
+		};
+		
+		if (supportsViewTransitions && thumbnail) {
+			withViewTransition(update, cleanup);
+		} else {
+			update();
+			cleanup();
+		}
+		
 		a11y.onClose();
+		
 		// Clear image after animation
 		setTimeout(() => {
+			if (lightbox.classList.contains('active')) return;
 			lightboxImage.src = '';
 			currentGallery = null;
 			currentIndex = 0;
-		}, 300);
+		}, 320);
 	}
 	
 	// Add click handlers to all triggers

@@ -1,1 +1,1 @@
-.wp-block-pdm-breadcrumbs a{color:var(--wp--style--color--link,inherit)}
+.wp-block-pdm-breadcrumbs a{color:var(--wp--style--color--link,inherit)}.wp-block-pdm-breadcrumbs .pdm-breadcrumbs__list{align-items:center;display:flex;flex-wrap:wrap;gap:.35em;list-style:none;margin:0;padding:0}.wp-block-pdm-breadcrumbs .pdm-breadcrumbs__item{align-items:center;display:inline-flex;min-width:0}.wp-block-pdm-breadcrumbs .pdm-breadcrumbs__separator{opacity:.55}.wp-block-pdm-breadcrumbs .pdm-breadcrumbs__current{color:inherit}

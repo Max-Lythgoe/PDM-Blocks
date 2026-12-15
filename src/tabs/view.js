@@ -54,6 +54,32 @@ const removeCSSString = ( element, cssString ) => {
 	} );
 };
 
+/**
+ * Find the index of the tab matching the current URL hash, if any.
+ *
+ * @param {Array} tabs Tabs from the block context.
+ * @return {number} Matching tab index, or -1 when the hash matches no anchored tab.
+ */
+const findTabIndexFromHash = ( tabs ) => {
+	if ( typeof window === 'undefined' ) {
+		return -1;
+	}
+
+	const rawHash = window.location.hash.replace( /^#/, '' );
+	if ( ! rawHash ) {
+		return -1;
+	}
+
+	let hash = rawHash;
+	try {
+		hash = decodeURIComponent( rawHash );
+	} catch ( error ) {
+		// Keep the raw hash if it is not valid URI encoding.
+	}
+
+	return tabs.findIndex( ( tab ) => tab.anchor && tab.anchor === hash );
+};
+
 const { state } = store( STORE_NAME, {
 	state: {
 		/**
@@ -67,12 +93,14 @@ const { state } = store( STORE_NAME, {
 			if ( ! elementId ) {
 				return null;
 			}
-			// This getter runs on both the tab button and the panel, and their
-			// element ids carry a `-tab` / `-panel` suffix; compare without it.
-			const tabId = elementId.replace( /-(tab|panel)$/, '' );
 			const { tabs } = getContext();
-			const tabIndex = tabs.findIndex( ( t ) => t.id === tabId );
-			return tabIndex;
+			const tabIndex = tabs.findIndex(
+				( tab ) =>
+					tab.id === elementId ||
+					tab.buttonId === elementId ||
+					tab.panelId === elementId
+			);
+			return tabIndex >= 0 ? tabIndex : null;
 		},
 
 		/**
@@ -152,19 +180,36 @@ const { state } = store( STORE_NAME, {
 				context.activeTab = state.activeTabIndex;
 			}
 		},
+
+		/**
+		 * Opens the tab whose anchor matches the URL hash.
+		 * Runs on `hashchange` so in-page links like `#tab-1` work.
+		 *
+		 * @return {void}
+		 */
+		setActiveTabFromHash: () => {
+			const context = getContext();
+			const tabIndex = findTabIndexFromHash( context.tabs );
+			if ( tabIndex >= 0 ) {
+				context.activeTab = tabIndex;
+			}
+		},
 	},
 	callbacks: {
 		/**
-		 * Initializes the tabs by setting the default tab as active
-		 * if no active tab is already set.
+		 * Initializes the tabs. A matching URL hash wins over the default tab.
 		 *
 		 * @return {void}
 		 */
 		initTabs() {
 			const context = getContext();
-			const tabIndex = context.tabs.findIndex(
-				( t ) => t.id === context.activeId
-			);
+			const hashTabIndex = findTabIndexFromHash( context.tabs );
+			const tabIndex =
+				hashTabIndex >= 0
+					? hashTabIndex
+					: context.tabs.findIndex(
+							( t ) => t.id === context.activeId
+					  );
 			if ( tabIndex >= 0 ) {
 				context.activeTab = tabIndex;
 			}

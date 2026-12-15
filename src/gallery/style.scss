@@ -123,6 +123,7 @@
 
 		img {
 			pointer-events: none;
+			transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
 		}
 
 		&:focus-visible {
@@ -130,9 +131,15 @@
 			outline-offset: 2px;
 		}
 
-		&:hover .gallery-lightbox-overlay-icon {
+		&:hover img,
+		&:focus-visible img {
+			transform: scale(1.03);
+		}
+
+		&:hover .gallery-lightbox-overlay-icon,
+		&:focus-visible .gallery-lightbox-overlay-icon {
 			opacity: 1;
-			transform: translate(-50%, -50%) scale(1.1);
+			transform: translate(-50%, -50%) scale(1);
 		}
 	}
 
@@ -140,7 +147,7 @@
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		transform: translate(-50%, -50%);
+		transform: translate(-50%, -50%) scale(0.85);
 		width: 48px;
 		height: 48px;
 		background: rgba(0, 0, 0, 0.7);
@@ -151,7 +158,7 @@
 		color: white;
 		fill: white;
 		opacity: 0;
-		transition: all 0.3s ease;
+		transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 		pointer-events: none;
 		z-index: 10;
 
@@ -209,11 +216,15 @@
 	justify-content: center;
 	opacity: 0;
 	visibility: hidden;
-	transition: opacity 0.3s ease, visibility 0.3s ease;
+	/* Delay hiding until the fade has finished. */
+	transition: opacity 0.28s ease, visibility 0s linear 0.28s;
 
 	&.active {
 		opacity: 1;
+		/* Visibility flips instantly on open so the dialog can take focus,
+		   but only fades away once the close transition has finished. */
 		visibility: visible;
+		transition: opacity 0.28s ease;
 	}
 }
 
@@ -248,7 +259,7 @@
 	height: 50px;
 	border-radius: 50%;
 	cursor: pointer;
-	transition: all 0.2s ease;
+	transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -280,7 +291,7 @@
 	height: 50px;
 	border-radius: 50%;
 	cursor: pointer;
-	transition: all 0.2s ease;
+	transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -331,6 +342,90 @@
 
 		&.gallery-lightbox-next {
 			right: 10px;
+		}
+	}
+}
+
+/* -------------------------------------------------------------------------
+ * View Transitions
+ *
+ * view.js names the clicked thumbnail (old snapshot) and the lightbox image
+ * (new snapshot) with the same name, so the browser morphs the picture from
+ * the grid into the fullscreen view - and back on close. Because the lightbox
+ * image keeps its name while open, prev/next also cross-fades between images.
+ * ---------------------------------------------------------------------- */
+.is-lightbox-source,
+.gallery-lightbox-image.is-lightbox-target {
+	view-transition-name: gallery-lightbox;
+}
+
+::view-transition-group(gallery-lightbox) {
+	animation-duration: 0.42s;
+	animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+::view-transition-old(gallery-lightbox),
+::view-transition-new(gallery-lightbox) {
+	animation-duration: 0.28s;
+	animation-timing-function: ease;
+	object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	::view-transition-group(gallery-lightbox),
+	::view-transition-old(gallery-lightbox),
+	::view-transition-new(gallery-lightbox) {
+		animation: none;
+	}
+}
+
+/* -------------------------------------------------------------------------
+ * Fallback motion
+ *
+ * Only used where the View Transition API is unavailable, so the entrance is
+ * never animated twice.
+ * ---------------------------------------------------------------------- */
+@supports not (view-transition-name: none) {
+	.gallery-lightbox-content {
+		opacity: 0;
+		transform: scale(0.97);
+		transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+	}
+
+	.gallery-lightbox-close {
+		opacity: 0;
+		transition: opacity 0.25s ease, transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+	}
+
+	.gallery-lightbox-arrow {
+		opacity: 0;
+		transition: opacity 0.25s ease, transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+	}
+
+	.gallery-lightbox-overlay.active {
+		.gallery-lightbox-content {
+			opacity: 1;
+			transform: none;
+		}
+
+		.gallery-lightbox-close {
+			opacity: 1;
+			transition-delay: 0.08s, 0s, 0s, 0s;
+		}
+
+		.gallery-lightbox-arrow {
+			opacity: 1;
+			transition-delay: 0.14s, 0s, 0s, 0s;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+
+		.gallery-lightbox-content,
+		.gallery-lightbox-close,
+		.gallery-lightbox-arrow {
+			transition: none;
 		}
 	}
 }

@@ -51,6 +51,7 @@ export default function save({ attributes }) {
 									src={ image.url } 
 									alt={ image.alt }
 									className={ `wp-image-${image.id}` }
+									decoding="async"
 								/>
 								{ showCaption && image.caption && (
 									<span className="gallery-caption">
@@ -67,6 +68,7 @@ export default function save({ attributes }) {
 									src={ image.url } 
 									alt={ image.alt }
 									className={ `wp-image-${image.id}` }
+									decoding="async"
 								/>
 								{ showCaption && image.caption && (
 									<span className="gallery-caption">

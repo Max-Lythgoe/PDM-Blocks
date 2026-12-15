@@ -9,6 +9,35 @@ if (! defined('ABSPATH')) {
 }
 
 /**
+ * Resolve the DOM ids for a tab.
+ *
+ * When a tab has a custom anchor (`tabAnchor`), the anchor becomes the tab
+ * button's DOM id so links like `#tab-1` can target it directly. The panel
+ * keeps its generated id and `aria-labelledby` points at the anchor instead.
+ *
+ * @param array $attrs          Tab block attributes.
+ * @param mixed $fallback_index Index used when no `tabId` is stored.
+ * @return array{id: string, buttonId: string, panelId: string, anchor: string}
+ */
+if (! function_exists('pdm_tabs_get_tab_ids')) {
+    function pdm_tabs_get_tab_ids(array $attrs, $fallback_index = ''): array
+    {
+        $tab_id = $attrs['tabId'] ?? $fallback_index;
+        $base_id = 'tab-' . $tab_id;
+        $anchor = isset($attrs['tabAnchor']) ? sanitize_html_class((string) $attrs['tabAnchor']) : '';
+
+        return [
+            // `id` is the logical id shared by the button and its panel; the
+            // DOM ids append `-tab` / `-panel` so the two never collide.
+            'id'       => $base_id,
+            'buttonId' => $anchor !== '' ? $anchor : $base_id . '-tab',
+            'panelId'  => $base_id . '-panel',
+            'anchor'   => $anchor,
+        ];
+    }
+}
+
+/**
  * Extract tab data from inner blocks.
  *
  * @param array $inner_blocks Inner blocks array.
@@ -20,13 +49,12 @@ if (! function_exists('pdm_tabs_extract_tab_data')) {
         return array_map(static function ($inner_block, $index) {
             $attrs = $inner_block['attrs'] ?? [];
             $hasInnerblock = !empty($inner_block['innerBlocks']);
-            $tab_id = 'tab-' . ($attrs['tabId'] ?? $index);
+            $ids = pdm_tabs_get_tab_ids($attrs, $index);
             return [
-                // `id` is the logical id shared by the button and its panel; the
-                // DOM ids append `-tab` / `-panel` so the two never collide.
-                'id'            => $tab_id,
-                'buttonId'      => $tab_id . '-tab',
-                'panelId'       => $tab_id . '-panel',
+                'id'            => $ids['id'],
+                'buttonId'      => $ids['buttonId'],
+                'panelId'       => $ids['panelId'],
+                'anchor'        => $ids['anchor'],
                 'label'         => $attrs['tabname'] ?? '',
                 'hasInnerblock' => $hasInnerblock,
             ];

@@ -5,7 +5,7 @@
 	"version": "0.1.0",
 	"title": "Breadcrumbs",
 	"category": "pdm-blocks",
-	"description": "Rank Math breadcrumbs with automatic schema output.",
+	"description": "Rank Math breadcrumbs with automatic schema output, plus a built-in fallback trail when Rank Math breadcrumbs are unavailable.",
 	"example": {},
 	"supports": {
 		"html": false,

@@ -75,7 +75,8 @@ $data_context = [
     data-wp-interactive="pdm-tabs"
     data-wp-context='<?php echo esc_attr(wp_json_encode($data_context)); ?>'
     data-wp-init="callbacks.initTabs"
-    data-wp-watch="callbacks.updateTabBorders">
+    data-wp-watch="callbacks.updateTabBorders"
+    data-wp-on-window--hashchange="actions.setActiveTabFromHash">
 
     <ul class="pdm-tabs-buttons <?php echo esc_attr(trim($color_classes . ' ' . $border_classes)); ?>"
         role="tablist"
